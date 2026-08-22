@@ -1,74 +1,129 @@
-# E-Digraph / S-Digraph — implementação em Python
+# E-Digraph / S-Digraph
 
-Implementação em Python do procedimento geométrico descrito no artigo para os E-Digraph e S-Digraph.
+Implementação em Python das regras geométricas utilizadas nos E-Digraph e S-Digraph.
 
-## Arquivos
+## Entrada
 
-```text
-edigraph-sdigraph/
-├── README.md
-└── edigraph_sdigraph.py
-```
-
-O projeto não possui dependências externas.
-
-## Requisitos
-
-Python 3.9 ou superior.
-
-## Uso
-
-Coloque `edigraph_sdigraph.py` no diretório desejado e importe as funções diretamente:
+O programa usa uma única função pública:
 
 ```python
-from edigraph_sdigraph import derivar
+calcular_derivada(representacao, funcao, variavel)
+```
 
-resultado = derivar("energia", "U", "V")
+Ela recebe **exatamente três strings**.
+
+### 1. Representação
+
+- `"energia"` — E-Digraph
+- `"entropia"` — S-Digraph
+
+### 2. Função inicial
+
+Nome da função no vértice de partida, por exemplo:
+
+- `"U"`
+- `"G"`
+- `"S"`
+- `"psi"`
+
+### 3. Variável ou rota de derivação
+
+Primeira derivada:
+
+```python
+"V"
+```
+
+Derivada sucessiva:
+
+```python
+"V,S"
+```
+
+Também pode ser escrita como:
+
+```python
+"V -> S"
+```
+
+Uma variável intermediária com sinal pode ser fornecida explicitamente:
+
+```python
+"-P,S"
+```
+
+## Saída
+
+A função retorna um dicionário com:
+
+- `variavel_indicada_geometricamente`
+- `sinal_resultado`
+- `lado_resultante`
+- `houve_inversao`
+- `constantes`
+- `resultado_formatado`
+
+## Exemplos
+
+### Primeira derivada
+
+```python
+from edigraph_sdigraph import calcular_derivada
+
+resultado = calcular_derivada(
+    "entropia",
+    "varphi",
+    "P/T",
+)
+
 print(resultado)
 ```
 
-O resultado corresponde a:
+Resultado:
 
-```text
-(∂U/∂V)_(S,N) = -P
+```python
+{
+    'variavel_indicada_geometricamente': 'V',
+    'sinal_resultado': -1,
+    'lado_resultante': 'ponto',
+    'houve_inversao': False,
+    'constantes': ['U', 'N'],
+    'resultado_formatado': '-V'
+}
 ```
 
-## Execução direta
+### Derivada sucessiva
 
-Para executar toda a implementação diretamente pelo terminal:
+```python
+resultado = calcular_derivada(
+    "energia",
+    "U",
+    "V,S",
+)
+```
+
+O programa calcula primeiro a derivada em relação a `V`, conserva a variável
+intermediária e seu sinal, e então usa a orientação tridimensional e a Regra
+da Mão Direita para selecionar a extremidade final do eixo remanescente.
+
+## Executar pelo terminal
+
+A interface de linha de comando usa os mesmos três textos:
 
 ```bash
-python edigraph_sdigraph.py
+python edigraph_sdigraph.py energia U V
 ```
 
-A execução é dividida em três partes:
+ou:
 
-1. **E-Digraph (representação da Energia):** percorre as 7 funções não nulas, reconstrói suas variáveis naturais, executa as 3 derivadas parciais de primeira ordem de cada função e analisa os 3 pares possíveis de derivadas sucessivas nas duas ordens.
-2. **S-Digraph (representação da Entropia):** executa o mesmo procedimento para as 7 funções não nulas dessa representação.
-3. **Validação específica do S-Digraph:** verifica passo a passo as 36 relações geométricas usadas como conjunto de referência, mostrando o resultado determinado geometricamente e o resultado esperado.
-
-O Potencial Nulo permanece fora da rotina geral de derivação. Nas derivadas sucessivas, uma diferença entre os rótulos geométricos obtidos nas duas ordens é apresentada como informação da representação geométrica e não, por si só, como falha da igualdade analítica entre derivadas cruzadas.
-
-## Validação das relações do S-Digraph
-
-```python
-from edigraph_sdigraph import validar_relacoes_sdigraph
-
-resultado = validar_relacoes_sdigraph()
-print(resultado)
+```bash
+python edigraph_sdigraph.py energia U "V,S"
 ```
 
-Para o conjunto de referência utilizado no artigo, são verificadas 36 relações geométricas: 24 no primeiro bloco e 12 no segundo.
+## Observação sobre derivadas sucessivas
 
-## Notação usada no código
-
-Alguns símbolos do artigo são escritos com nomes textuais no Python:
-
-```text
-μ   -> mu
-ψ'  -> psi_linha
-ℱ   -> F_script
-ℋ   -> H_script
-```
-
-As explicações específicas da implementação estão preservadas nas docstrings e comentários do próprio arquivo `edigraph_sdigraph.py`.
+A implementação geométrica identifica a **variável localizada na extremidade
+selecionada do eixo remanescente**. Isso não é o cálculo do valor analítico da
+segunda derivada. O sinal da variável intermediária é usado para decidir se a
+extremidade inicialmente indicada pela Regra da Mão Direita deve ser mantida
+ou invertida.

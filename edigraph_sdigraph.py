@@ -1,31 +1,52 @@
 # -*- coding: utf-8 -*-
-
-"""Implementação computacional dos E-Digraph e S-Digraph.
-
-
-O módulo reproduz o procedimento geométrico usado no artigo para derivadas
-parciais de primeira ordem e para a preparação/análise de derivadas sucessivas.
-Também contém a verificação das 36 relações geométricas do S-Digraph usadas
-como conjunto de referência.
-
-Convenções de nomes usadas no código:
-    mu         -> μ
-    psi_linha  -> ψ'
-    F_script   -> ℱ
-    H_script   -> ℋ
-
-O Potencial Nulo é tratado separadamente, pois as três grandezas intensivas
-associadas a esse vértice não constituem três variáveis naturais independentes.
 """
+Implementação computacional dos E-Digraph e S-Digraph.
+
+Interface pública
+-----------------
+A função ``calcular_derivada`` recebe exatamente três strings:
+
+    calcular_derivada(representacao, funcao, variavel)
+
+representacao:
+    "energia"  -> E-Digraph
+    "entropia" -> S-Digraph
+
+funcao:
+    Função termodinâmica localizada no vértice inicial, por exemplo
+    "U", "G", "S" ou "psi".
+
+variavel:
+    Primeira derivada:
+        "V"
+        "T"
+        "1/T"
+
+    Derivada sucessiva:
+        "V,S"
+        "V -> S"
+
+    Também é possível fornecer explicitamente uma variável
+    intermediária com sinal:
+        "-P,S"
+
+Observação importante
+---------------------
+Nas derivadas sucessivas, o algoritmo geométrico original não calcula
+o valor analítico da segunda derivada. A Regra da Mão Direita, combinada
+com o sinal da variável intermediária, seleciona a extremidade do eixo
+remanescente e, portanto, a variável indicada geometricamente.
+
+Por isso, no resultado de uma derivada sucessiva, ``sinal_resultado`` é
++1 para a variável geométrica selecionada: um sinal intermediário negativo
+já foi incorporado por meio da inversão entre os lados "ponto" e "cruz".
+Isso não deve ser interpretado como o sinal analítico da derivada cruzada.
+"""
+
 vertices = {'energia': {'U': (0, 0, 0), 'F': (1, 0, 0), 'H': (0, 1, 0), 'I': (0, 0, 1), 'G': (1, 1, 0), 'Omega': (1, 0, 1), 'Gamma': (0, 1, 1), 'zero': (1, 1, 1)}, 'entropia': {'S': (0, 0, 0), 'psi': (1, 0, 0), 'varphi': (0, 1, 0), 'phi': (0, 0, 1), 'psi_linha': (1, 1, 0), 'F_script': (1, 0, 1), 'H_script': (0, 1, 1), 'zero': (1, 1, 1)}}
 eixos = {'energia': [{0: ('S', '+', 'T'), 1: ('T', '-', 'S')}, {0: ('V', '-', 'P'), 1: ('P', '+', 'V')}, {0: ('N', '+', 'mu'), 1: ('mu', '-', 'N')}], 'entropia': [{0: ('U', '+', '1/T'), 1: ('1/T', '-', 'U')}, {0: ('V', '+', 'P/T'), 1: ('P/T', '-', 'V')}, {0: ('N', '-', 'mu/T'), 1: ('mu/T', '+', 'N')}]}
 
 def montar_regras(representacao, funcao):
-    """Reconstrói as variáveis naturais e as regras de derivação de uma função.
-
-A coordenada binária do vértice seleciona, em cada uma das três direções,
-a extremidade do eixo que atua como variável natural. Para cada variável,
-é mantido o par (sinal, variável conjugada)."""
     if representacao not in vertices:
         raise ValueError('Representacao desconhecida.')
     if funcao not in vertices[representacao]:
@@ -41,13 +62,6 @@ a extremidade do eixo que atua como variável natural. Para cada variável,
     return (naturais, regras)
 
 def derivar(representacao, funcao, variavel):
-    """Calcula uma derivada parcial de primeira ordem.
-
-Recebe a representação, a função termodinâmica e a variável de derivação.
-Reconstrói as variáveis naturais e identifica a grandeza conjugada e seu
-sinal. A saída mantém separadamente o sinal algébrico e a variável-resultado,
-além da forma já formatada para exibição; isso permite reutilizar o resultado
-como variável intermediária em uma derivação sucessiva."""
     if funcao == 'zero':
         raise ValueError('O Potencial Nulo requer tratamento separado.')
     naturais, regras = montar_regras(representacao, funcao)
@@ -63,13 +77,6 @@ como variável intermediária em uma derivação sucessiva."""
     return {'funcao': funcao, 'variavel': variavel, 'constantes': constantes, 'sinal_resultado': sinal_numerico, 'variavel_resultado': conjugada, 'resultado': resultado}
 
 def preparar_derivacao_sucessiva(representacao, funcao, primeira_variavel, segunda_variavel):
-    """Organiza os dados necessários para uma derivação sucessiva.
-
-Esta função ainda não determina a variável-resultado da segunda derivação.
-Ela registra a ordem das derivações, a variável intermediária, seu sinal
-algébrico e a única variável natural mantida constante, preparando os dados
-para a etapa geométrica baseada na orientação tridimensional e na Regra da
-Mão Direita."""
     naturais, _ = montar_regras(representacao, funcao)
     if primeira_variavel not in naturais:
         raise ValueError('A primeira variavel escolhida nao e natural da funcao.')
@@ -85,13 +92,11 @@ Mão Direita."""
 base_cartesiana = {0: (1, 0, 0), 1: (0, 1, 0), 2: (0, 0, 1)}
 
 def produto_vetorial(vetor_a, vetor_b):
-    """Calcula o produto vetorial entre dois vetores tridimensionais."""
     ax, ay, az = vetor_a
     bx, by, bz = vetor_b
     return (ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx)
 
 def orientar_par_de_eixos(eixo_primeiro, eixo_segundo):
-    """Determina o eixo remanescente e a orientação associada à ordem de dois eixos."""
     eixos_validos = (0, 1, 2)
     if eixo_primeiro not in eixos_validos:
         raise ValueError('O primeiro eixo deve ser 0, 1 ou 2.')
@@ -110,7 +115,6 @@ def orientar_par_de_eixos(eixo_primeiro, eixo_segundo):
     return {'eixo_primeiro': eixo_primeiro, 'eixo_segundo': eixo_segundo, 'eixo_remanescente': eixo_remanescente, 'vetor_resultante': vetor_resultante, 'sinal_geometrico': sinal_geometrico}
 
 def localizar_eixo(representacao, variavel):
-    """Localiza em qual das três direções coordenadas uma variável está representada."""
     if representacao not in eixos:
         raise ValueError('Representacao desconhecida.')
     for numero_do_eixo, extremidades in enumerate(eixos[representacao]):
@@ -120,7 +124,6 @@ def localizar_eixo(representacao, variavel):
     raise ValueError('A variavel nao pertence a nenhum eixo coordenado.')
 
 def identificar_eixo_remanescente(preparacao):
-    """Identifica o eixo não usado pelo par de variáveis de uma derivação sucessiva."""
     representacao = preparacao['representacao']
     eixo_intermediaria = localizar_eixo(representacao, preparacao['variavel_intermediaria'])
     eixo_segunda_variavel = localizar_eixo(representacao, preparacao['segunda_variavel'])
@@ -131,7 +134,6 @@ def identificar_eixo_remanescente(preparacao):
     return {'eixo_intermediaria': eixo_intermediaria, 'eixo_segunda_variavel': eixo_segunda_variavel, 'eixo_remanescente': eixos_remanescentes[0]}
 
 def diagnosticar_orientacao_dos_eixos(preparacao):
-    """Reúne informações de orientação dos eixos envolvidos em uma derivação sucessiva."""
     representacao = preparacao['representacao']
     dados_dos_eixos = identificar_eixo_remanescente(preparacao)
     eixo_intermediaria = dados_dos_eixos['eixo_intermediaria']
@@ -168,7 +170,6 @@ def diagnosticar_orientacao_dos_eixos(preparacao):
     return {'eixo_intermediaria': eixo_intermediaria, 'eixo_segunda_variavel': eixo_segunda_variavel, 'eixo_remanescente': eixo_por_exclusao, 'vetor_resultante': orientacao_cartesiana['vetor_resultante'], 'sinal_geometrico_cartesiano': orientacao_cartesiana['sinal_geometrico'], 'vetor_seta_intermediaria': seta_intermediaria['vetor_orientado'], 'vetor_seta_segunda_variavel': seta_segunda_variavel['vetor_orientado'], 'vetor_posicional_intermediaria': posicao_intermediaria['vetor_posicional'], 'vetor_posicional_segunda_variavel': posicao_segunda_variavel['vetor_posicional'], 'vetor_resultante_orientado': vetor_resultante_posicional, 'vetor_seta_eixo_remanescente': vetor_seta_remanescente, 'sinal_geometrico_digraph': sinal_geometrico_digraph}
 
 def identificar_lado_indicado_pela_regra(sinal_geometrico_digraph):
-    """Identifica a extremidade inicialmente indicada pela orientação geométrica."""
     if sinal_geometrico_digraph not in (-1, 1):
         raise ValueError('O sinal geometrico do Digraph deve ser -1 ou 1.')
     if sinal_geometrico_digraph == 1:
@@ -178,11 +179,6 @@ def identificar_lado_indicado_pela_regra(sinal_geometrico_digraph):
     return {'sinal_geometrico_digraph': sinal_geometrico_digraph, 'lado_indicado_pela_regra': lado_indicado}
 
 def determinar_variavel_indicada_geometricamente(preparacao):
-    """Determina a variável indicada na extremidade final do eixo remanescente.
-
-A Regra da Mão Direita fornece a extremidade inicialmente indicada. Depois,
-o sinal da variável intermediária atua sobre essa escolha: sinal positivo
-conserva a extremidade; sinal negativo seleciona a extremidade oposta."""
     orientacao_dos_eixos = diagnosticar_orientacao_dos_eixos(preparacao)
     identificacao_do_lado = identificar_lado_indicado_pela_regra(orientacao_dos_eixos['sinal_geometrico_digraph'])
     extremidades = identificar_extremidades_eixo_remanescente(preparacao)
@@ -210,7 +206,6 @@ conserva a extremidade; sinal negativo seleciona a extremidade oposta."""
     return {'eixo_remanescente': extremidades['eixo_remanescente'], 'lado_indicado_pela_regra': lado_inicial, 'sinal_intermediaria': sinal_intermediaria, 'houve_inversao': houve_inversao, 'lado_resultante': lado_resultante, 'variavel_indicada_geometricamente': variavel_indicada, 'sinal_geometrico_digraph': orientacao_dos_eixos['sinal_geometrico_digraph'], 'resultado_formatado': variavel_indicada}
 
 def localizar_extremidade(representacao, variavel):
-    """Localiza se uma variável ocupa o lado cruz ou o lado ponto de um eixo."""
     if representacao not in eixos:
         raise ValueError('Representacao desconhecida.')
     for numero_do_eixo, extremidades in enumerate(eixos[representacao]):
@@ -222,7 +217,6 @@ def localizar_extremidade(representacao, variavel):
 orientacoes = {'energia': [{'cruz': 0, 'ponto': 1}, {'cruz': 0, 'ponto': 1}, {'cruz': 1, 'ponto': 0}], 'entropia': [{'cruz': 1, 'ponto': 0}, {'cruz': 1, 'ponto': 0}, {'cruz': 0, 'ponto': 1}]}
 
 def obter_vetor_seta_coordenada(representacao, numero_do_eixo):
-    """Obtém o vetor associado à orientação de uma Seta Coordenada."""
     if representacao not in orientacoes:
         raise ValueError('Representacao desconhecida.')
     if numero_do_eixo not in (0, 1, 2):
@@ -238,7 +232,6 @@ def obter_vetor_seta_coordenada(representacao, numero_do_eixo):
     return {'representacao': representacao, 'eixo': numero_do_eixo, 'extremidade_cruz': extremidade_cruz, 'extremidade_ponto': extremidade_ponto, 'sentido_binario': sentido_binario, 'vetor_orientado': vetor_orientado}
 
 def identificar_lado(representacao, variavel):
-    """Identifica o lado cruz ou ponto a partir da orientação de um vetor."""
     posicao = localizar_extremidade(representacao, variavel)
     numero_do_eixo = posicao['eixo']
     extremidade_binaria = posicao['extremidade_binaria']
@@ -252,7 +245,6 @@ def identificar_lado(representacao, variavel):
     return {'eixo': numero_do_eixo, 'extremidade_binaria': extremidade_binaria, 'lado': lado}
 
 def obter_vetor_posicional_da_variavel(representacao, variavel):
-    """Obtém o vetor posicional associado à extremidade ocupada por uma variável."""
     dados_do_lado = identificar_lado(representacao, variavel)
     numero_do_eixo = dados_do_lado['eixo']
     lado = dados_do_lado['lado']
@@ -268,7 +260,6 @@ def obter_vetor_posicional_da_variavel(representacao, variavel):
     return {'representacao': representacao, 'variavel': variavel, 'eixo': numero_do_eixo, 'lado': lado, 'vetor_da_seta': vetor_da_seta, 'vetor_posicional': vetor_posicional}
 
 def obter_extremidades_orientadas(representacao, numero_do_eixo):
-    """Retorna as variáveis nas extremidades cruz e ponto de um eixo."""
     orientacao = orientacoes[representacao][numero_do_eixo]
     dados_do_eixo = eixos[representacao][numero_do_eixo]
     extremidade_cruz = orientacao['cruz']
@@ -278,14 +269,12 @@ def obter_extremidades_orientadas(representacao, numero_do_eixo):
     return {'variavel_cruz': variavel_cruz, 'variavel_ponto': variavel_ponto}
 
 def identificar_extremidades_eixo_remanescente(preparacao):
-    """Identifica as duas extremidades orientadas do eixo remanescente."""
     dados_dos_eixos = identificar_eixo_remanescente(preparacao)
     eixo_remanescente = dados_dos_eixos['eixo_remanescente']
     extremidades = obter_extremidades_orientadas(preparacao['representacao'], eixo_remanescente)
     return {'eixo_remanescente': eixo_remanescente, 'extremidade_cruz': extremidades['variavel_cruz'], 'extremidade_ponto': extremidades['variavel_ponto']}
 
 def diagnosticar_derivacao_sucessiva(preparacao):
-    """Executa o diagnóstico geométrico completo de uma derivação sucessiva."""
     representacao = preparacao['representacao']
     lado_intermediaria = identificar_lado(representacao, preparacao['variavel_intermediaria'])
     lado_segunda_variavel = identificar_lado(representacao, preparacao['segunda_variavel'])
@@ -294,7 +283,6 @@ def diagnosticar_derivacao_sucessiva(preparacao):
     return {'representacao': representacao, 'funcao': preparacao['funcao'], 'primeira_variavel': preparacao['primeira_variavel'], 'segunda_variavel': preparacao['segunda_variavel'], 'variavel_constante': preparacao['variavel_constante'], 'sinal_intermediaria': preparacao['sinal_intermediaria'], 'variavel_intermediaria': preparacao['variavel_intermediaria'], 'intermediaria_formatada': preparacao['intermediaria_formatada'], 'eixo_intermediaria': lado_intermediaria['eixo'], 'lado_intermediaria': lado_intermediaria['lado'], 'eixo_segunda_variavel': lado_segunda_variavel['eixo'], 'lado_segunda_variavel': lado_segunda_variavel['lado'], 'eixo_remanescente': extremidades_remanescentes['eixo_remanescente'], 'vetor_resultante': orientacao_dos_eixos['vetor_resultante'], 'sinal_geometrico_cartesiano': orientacao_dos_eixos['sinal_geometrico_cartesiano'], 'vetor_seta_intermediaria': orientacao_dos_eixos['vetor_seta_intermediaria'], 'vetor_seta_segunda_variavel': orientacao_dos_eixos['vetor_seta_segunda_variavel'], 'vetor_posicional_intermediaria': orientacao_dos_eixos['vetor_posicional_intermediaria'], 'vetor_posicional_segunda_variavel': orientacao_dos_eixos['vetor_posicional_segunda_variavel'], 'vetor_resultante_orientado': orientacao_dos_eixos['vetor_resultante_orientado'], 'vetor_seta_eixo_remanescente': orientacao_dos_eixos['vetor_seta_eixo_remanescente'], 'sinal_geometrico_digraph': orientacao_dos_eixos['sinal_geometrico_digraph'], 'extremidade_cruz_eixo_remanescente': extremidades_remanescentes['extremidade_cruz'], 'extremidade_ponto_eixo_remanescente': extremidades_remanescentes['extremidade_ponto']}
 
 def preparar_duas_ordens(representacao, funcao, variavel_a, variavel_b):
-    """Prepara as duas ordens possíveis de derivação para um mesmo par de variáveis."""
     if variavel_a == variavel_b:
         raise ValueError('As duas variaveis devem pertencer a eixos distintos.')
     ordem_a_entao_b = preparar_derivacao_sucessiva(representacao, funcao, variavel_a, variavel_b)
@@ -302,12 +290,10 @@ def preparar_duas_ordens(representacao, funcao, variavel_a, variavel_b):
     return {'ordem_a_entao_b': ordem_a_entao_b, 'ordem_b_entao_a': ordem_b_entao_a}
 
 def diagnosticar_duas_ordens(representacao, funcao, variavel_a, variavel_b):
-    """Diagnostica geometricamente as duas ordens de uma derivação cruzada."""
     preparacoes = preparar_duas_ordens(representacao, funcao, variavel_a, variavel_b)
     return {'ordem_a_entao_b': diagnosticar_derivacao_sucessiva(preparacoes['ordem_a_entao_b']), 'ordem_b_entao_a': diagnosticar_derivacao_sucessiva(preparacoes['ordem_b_entao_a'])}
 
 def validar_variaveis_duas_ordens(representacao, funcao, variavel_a, variavel_b, esperado_a_entao_b, esperado_b_entao_a):
-    """Compara os rótulos geométricos produzidos pelas duas ordens de derivação."""
     preparacoes = preparar_duas_ordens(representacao, funcao, variavel_a, variavel_b)
     resultado_a_entao_b = determinar_variavel_indicada_geometricamente(preparacoes['ordem_a_entao_b'])
     resultado_b_entao_a = determinar_variavel_indicada_geometricamente(preparacoes['ordem_b_entao_a'])
@@ -318,7 +304,6 @@ def validar_variaveis_duas_ordens(representacao, funcao, variavel_a, variavel_b,
     return {'ordem_a_entao_b': {'esperado': esperado_a_entao_b, 'obtido': obtido_a_entao_b, 'confere': confere_a_entao_b}, 'ordem_b_entao_a': {'esperado': esperado_b_entao_a, 'obtido': obtido_b_entao_a, 'confere': confere_b_entao_a}, 'validacao_global': confere_a_entao_b and confere_b_entao_a}
 
 def diagnosticar_pares_naturais(representacao, funcao):
-    """Executa o diagnóstico para os pares de variáveis naturais de uma função."""
     naturais, _ = montar_regras(representacao, funcao)
     if len(naturais) != 3:
         raise RuntimeError('A funcao deve possuir exatamente tres variaveis naturais.')
@@ -330,7 +315,6 @@ def diagnosticar_pares_naturais(representacao, funcao):
     return {'representacao': representacao, 'funcao': funcao, 'variaveis_naturais': naturais, 'numero_de_pares': len(pares), 'diagnosticos': diagnosticos}
 
 def diagnosticar_representacao(representacao):
-    """Executa diagnósticos para as funções de uma representação termodinâmica."""
     if representacao not in vertices:
         raise ValueError('Representacao desconhecida.')
     funcoes = [funcao for funcao in vertices[representacao] if funcao != 'zero']
@@ -342,7 +326,6 @@ def diagnosticar_representacao(representacao):
     return {'representacao': representacao, 'numero_de_funcoes': len(funcoes), 'funcoes': funcoes, 'funcoes_excluidas': ['zero'], 'numero_total_de_pares': numero_total_de_pares, 'numero_total_de_sequencias': numero_total_de_sequencias, 'diagnosticos': diagnosticos_das_funcoes}
 
 def comparar_variaveis_duas_ordens(representacao, funcao, variavel_a, variavel_b):
-    """Compara as variáveis indicadas geometricamente nas duas ordens de derivação."""
     preparacoes = preparar_duas_ordens(representacao, funcao, variavel_a, variavel_b)
     resultado_a_entao_b = determinar_variavel_indicada_geometricamente(preparacoes['ordem_a_entao_b'])
     resultado_b_entao_a = determinar_variavel_indicada_geometricamente(preparacoes['ordem_b_entao_a'])
@@ -351,7 +334,6 @@ def comparar_variaveis_duas_ordens(representacao, funcao, variavel_a, variavel_b
     return {'representacao': representacao, 'funcao': funcao, 'variavel_a': variavel_a, 'variavel_b': variavel_b, 'ordem_a_entao_b': {'primeira_variavel': variavel_a, 'segunda_variavel': variavel_b, 'variavel_indicada': variavel_indicada_a_entao_b}, 'ordem_b_entao_a': {'primeira_variavel': variavel_b, 'segunda_variavel': variavel_a, 'variavel_indicada': variavel_indicada_b_entao_a}, 'coincidencia_geometrica': variavel_indicada_a_entao_b == variavel_indicada_b_entao_a}
 
 def comparar_pares_da_funcao(representacao, funcao):
-    """Compara as duas ordens para todos os pares naturais de uma função."""
     naturais, _ = montar_regras(representacao, funcao)
     if len(naturais) != 3:
         raise RuntimeError('A funcao deve possuir exatamente tres variaveis naturais.')
@@ -370,37 +352,27 @@ def comparar_pares_da_funcao(representacao, funcao):
 relacoes_sdigraph = {'positivas': [{'resultado': 'N', 'operacoes': [('1/T', 'P/T'), ('V', '1/T'), ('U', 'V'), ('P/T', 'U')]}, {'resultado': 'mu/T', 'operacoes': [('P/T', '1/T'), ('U', 'P/T'), ('V', 'U'), ('1/T', 'V')]}, {'resultado': '1/T', 'operacoes': [('P/T', 'N'), ('mu/T', 'P/T'), ('V', 'mu/T'), ('N', 'V')]}, {'resultado': 'U', 'operacoes': [('N', 'P/T'), ('V', 'N'), ('mu/T', 'V'), ('P/T', 'mu/T')]}, {'resultado': 'V', 'operacoes': [('N', 'U'), ('1/T', 'N'), ('mu/T', '1/T'), ('U', 'mu/T')]}, {'resultado': 'P/T', 'operacoes': [('U', 'N'), ('mu/T', 'U'), ('1/T', 'mu/T'), ('N', '1/T')]}], 'negativas': [{'resultado': 'mu/T', 'operacoes': [('1/T', '-P/T'), ('P/T', '-U')]}, {'resultado': 'N', 'operacoes': [('U', '-P/T'), ('V', '-U')]}, {'resultado': 'U', 'operacoes': [('P/T', '-N'), ('mu/T', '-P/T')]}, {'resultado': '1/T', 'operacoes': [('V', '-N'), ('N', '-P/T')]}, {'resultado': 'P/T', 'operacoes': [('N', '-U'), ('1/T', '-N')]}, {'resultado': 'V', 'operacoes': [('mu/T', '-U'), ('U', '-N')]}]}
 
 def contar_relacoes(bloco):
-    """Conta o número de operações/relações armazenadas em um bloco de referência."""
     return sum((len(cadeia['operacoes']) for cadeia in bloco))
 
 def formatar_operador(variavel):
-    """Formata a variável de um operador de derivação para exibição."""
     if '/' in variavel:
         return f'({variavel})'
     return variavel
 
 def formatar_operacao(operacao):
-    """Formata uma operação geométrica como uma expressão de derivação."""
     variavel, grandeza = operacao
     return '\\partial/\\partial ' + formatar_operador(variavel) + '(' + grandeza + ')'
 
 def formatar_cadeia(cadeia):
-    """Formata uma cadeia de operações do conjunto de referência do S-Digraph."""
     operacoes_formatadas = [formatar_operacao(operacao) for operacao in cadeia['operacoes']]
     return ' \\sim_{S} '.join(operacoes_formatadas) + ' \\sim_{S} ' + cadeia['resultado']
 
 def imprimir_bloco(nome_do_bloco):
-    """Imprime as cadeias de um bloco de relações de referência."""
     print(nome_do_bloco)
     for numero, cadeia in enumerate(relacoes_sdigraph[nome_do_bloco], start=1):
         print(numero, formatar_cadeia(cadeia))
 
 def preparar_operacao_geometrica_sdigraph(operacao):
-    """Converte uma operação de referência em dados compatíveis com a rotina geométrica.
-
-Cada tupla é interpretada como (variável do operador, grandeza sobre a qual
-o operador atua). O sinal da grandeza é separado de sua identidade antes da
-avaliação geométrica."""
     variavel_operador, grandeza = operacao
     if grandeza.startswith('-'):
         sinal_intermediaria = -1
@@ -411,19 +383,12 @@ avaliação geométrica."""
     return {'representacao': 'entropia', 'funcao': 'relacao_geometrica', 'primeira_variavel': None, 'segunda_variavel': variavel_operador, 'variavel_constante': None, 'sinal_intermediaria': sinal_intermediaria, 'variavel_intermediaria': variavel_intermediaria, 'intermediaria_formatada': grandeza}
 
 def avaliar_operacao_sdigraph(operacao, resultado_esperado):
-    """Avalia geometricamente uma operação do S-Digraph e compara com a referência."""
     preparacao = preparar_operacao_geometrica_sdigraph(operacao)
     indicacao = determinar_variavel_indicada_geometricamente(preparacao)
     resultado_geometrico = indicacao['variavel_indicada_geometricamente']
     return {'operador': operacao[0], 'grandeza': operacao[1], 'resultado_geometrico': resultado_geometrico, 'resultado_esperado': resultado_esperado, 'coincide': resultado_geometrico == resultado_esperado}
 
 def validar_relacoes_sdigraph():
-    """Verifica automaticamente as 36 relações geométricas de referência do S-Digraph.
-
-A variável esperada não é fornecida como resposta à rotina geométrica. O
-algoritmo determina primeiro o resultado a partir dos eixos, orientações,
-Regra da Mão Direita e sinal intermediário; somente depois o compara com o
-resultado armazenado no conjunto de referência."""
     numero_total = 0
     numero_de_coincidencias = 0
     divergencias = []
@@ -441,237 +406,381 @@ resultado armazenado no conjunto de referência."""
     return {'numero_total_de_relacoes': numero_total, 'numero_de_coincidencias': numero_de_coincidencias, 'numero_de_divergencias': numero_de_divergencias, 'validacao_global': numero_de_divergencias == 0, 'divergencias': divergencias}
 
 
-def executar_validacao_verbose():
-    """Executa a validação das relações do S-Digraph mostrando cada etapa.
+def _exigir_string(nome, valor):
+    if type(valor) is not str:
+        raise TypeError(
+            f"{nome} deve ser uma string; recebido {type(valor).__name__}."
+        )
 
-    Esta função é usada quando o arquivo é executado diretamente. Ela não
-    altera a lógica de validação: apenas apresenta, de forma legível, cada
-    operação geométrica, o resultado determinado pelo algoritmo e o valor
-    usado posteriormente como referência para comparação.
+    valor = valor.strip()
+
+    if not valor:
+        raise ValueError(f"{nome} nao pode ser vazio.")
+
+    return valor
+
+
+def _retirar_sinal(variavel):
     """
-    print("=" * 72)
-    print("VALIDAÇÃO GEOMÉTRICA DO S-DIGRAPH")
-    print("=" * 72)
-    print()
-    print("O algoritmo determina primeiro a variável indicada geometricamente")
-    print("e somente depois compara esse resultado com o conjunto de referência.")
-    print()
+    Separa o sinal textual de uma grandeza.
 
-    total = 0
-    coincidencias = 0
-    divergencias = []
+    Retorna:
+        (sinal, grandeza_sem_sinal)
 
-    for nome_do_bloco, cadeias in relacoes_sdigraph.items():
-        quantidade = contar_relacoes(cadeias)
-        print("-" * 72)
-        print(f"Bloco: {nome_do_bloco.upper()} ({quantidade} relações)")
-        print("-" * 72)
+    Exemplos:
+        "-P/T" -> (-1, "P/T")
+        "+U"   -> ( 1, "U")
+        "V"    -> ( 1, "V")
+    """
+    variavel = variavel.strip()
 
-        for numero_da_cadeia, cadeia in enumerate(cadeias, start=1):
-            resultado_esperado = cadeia["resultado"]
-            print()
-            print(
-                f"Cadeia {numero_da_cadeia}: "
-                f"resultado de referência = {resultado_esperado}"
-            )
+    if variavel.startswith("-"):
+        return -1, variavel[1:].strip()
 
-            for numero_da_operacao, operacao in enumerate(
-                cadeia["operacoes"], start=1
-            ):
-                total += 1
-                teste = avaliar_operacao_sdigraph(
-                    operacao, resultado_esperado
-                )
+    if variavel.startswith("+"):
+        return 1, variavel[1:].strip()
 
-                if teste["coincide"]:
-                    coincidencias += 1
-                    estado = "OK"
-                else:
-                    estado = "DIVERGÊNCIA"
-                    divergencias.append(
-                        {
-                            "bloco": nome_do_bloco,
-                            "cadeia": numero_da_cadeia,
-                            "operacao": numero_da_operacao,
-                            "operador": teste["operador"],
-                            "grandeza": teste["grandeza"],
-                            "resultado_geometrico":
-                                teste["resultado_geometrico"],
-                            "resultado_esperado":
-                                teste["resultado_esperado"],
-                        }
-                    )
+    return 1, variavel
 
-                expressao = formatar_operacao(operacao)
-                print(
-                    f"  [{estado:10}] operação {numero_da_operacao}: "
-                    f"{expressao} -> {teste['resultado_geometrico']} "
-                    f"(referência: {teste['resultado_esperado']})"
-                )
 
-        print()
+def _separar_rota(variavel):
+    """
+    Converte a terceira string em uma rota de uma ou duas etapas.
 
-    numero_de_divergencias = total - coincidencias
+    Formatos aceitos:
+        "V"
+        "V,S"
+        "V -> S"
+        "V → S"
+    """
+    texto = variavel.strip()
 
-    print("=" * 72)
-    print("RESUMO DA VALIDAÇÃO")
-    print("=" * 72)
-    print(f"Relações verificadas : {total}")
-    print(f"Coincidências         : {coincidencias}")
-    print(f"Divergências          : {numero_de_divergencias}")
-    print(
-        "Validação global      : "
-        + ("SUCESSO" if numero_de_divergencias == 0 else "FALHA")
+    for separador in ("->", "→", ";"):
+        texto = texto.replace(separador, ",")
+
+    partes = [parte.strip() for parte in texto.split(",")]
+
+    if any(not parte for parte in partes):
+        raise ValueError(
+            "A rota de derivacao contem uma variavel vazia."
+        )
+
+    if len(partes) not in (1, 2):
+        raise ValueError(
+            "A terceira string deve conter uma variavel para a "
+            "primeira derivada ou exatamente duas para a derivada sucessiva."
+        )
+
+    return partes
+
+
+def _preparar_intermediaria_explicita(
+    representacao,
+    funcao,
+    intermediaria_textual,
+    segunda_variavel,
+):
+    """
+    Monta a preparação geométrica quando a variável intermediária é
+    fornecida explicitamente, por exemplo "-P,S".
+
+    A função inicial continua sendo usada para identificar quais variáveis
+    são naturais e qual delas permanece constante.
+    """
+    sinal_intermediaria, variavel_intermediaria = (
+        _retirar_sinal(intermediaria_textual)
     )
 
-    if divergencias:
-        print()
-        print("Divergências encontradas:")
-        for divergencia in divergencias:
-            print("  ", divergencia)
+    _, segunda_variavel_sem_sinal = _retirar_sinal(segunda_variavel)
 
+    if segunda_variavel.startswith(("-", "+")):
+        raise ValueError(
+            "O sinal explicito e aceito para a variavel intermediaria. "
+            "A segunda variavel de derivacao deve ser fornecida sem sinal."
+        )
 
-def _nome_representacao(representacao):
-    """Retorna um nome legível para a representação usada na saída."""
-    if representacao == "energia":
-        return "E-DIGRAPH — representação da Energia"
-    if representacao == "entropia":
-        return "S-DIGRAPH — representação da Entropia"
-    return representacao
+    naturais, regras = montar_regras(representacao, funcao)
 
+    if segunda_variavel_sem_sinal not in naturais:
+        raise ValueError(
+            "Na derivacao sucessiva associada a uma funcao inicial, "
+            "a segunda variavel deve ser natural da funcao."
+        )
 
-def _formatar_sinal(sinal):
-    """Formata um sinal numérico para exibição."""
-    return "+" if sinal == 1 else "-"
-
-
-def executar_representacao_verbose(representacao):
-    """Executa todas as funções não nulas de uma representação.
-
-    Para cada função, o programa:
-      1. reconstrói as três variáveis naturais a partir do vértice;
-      2. executa as três derivadas parciais de primeira ordem;
-      3. forma os três pares possíveis de variáveis naturais;
-      4. executa cada par nas duas ordens;
-      5. mostra a variável intermediária, os eixos envolvidos e a variável
-         indicada geometricamente em cada ordem.
-
-    A comparação entre as duas ordens é apenas uma comparação de rótulos
-    geométricos. Rótulos distintos não significam, por si só, desigualdade
-    analítica entre derivadas cruzadas.
-    """
-    diagnostico = diagnosticar_representacao(representacao)
-
-    print("=" * 78)
-    print(_nome_representacao(representacao))
-    print("=" * 78)
-    print(
-        f"Funções analisadas: {diagnostico['numero_de_funcoes']} | "
-        f"pares de variáveis: {diagnostico['numero_total_de_pares']} | "
-        f"ordens sucessivas: {diagnostico['numero_total_de_sequencias']}"
+    eixo_intermediaria = localizar_eixo(
+        representacao,
+        variavel_intermediaria,
     )
-    print("Potencial Nulo: excluído da rotina geral de derivação.")
-    print()
 
-    total_primeira_ordem = 0
-    total_ordens_sucessivas = 0
+    primeira_variavel = None
 
-    for funcao in diagnostico["funcoes"]:
-        coordenada = vertices[representacao][funcao]
-        naturais, _ = montar_regras(representacao, funcao)
+    for natural in naturais:
+        if localizar_eixo(representacao, natural) == eixo_intermediaria:
+            primeira_variavel = natural
+            break
 
-        print("-" * 78)
-        print(f"Função: {funcao} | vértice: {coordenada}")
-        print("Variáveis naturais: " + ", ".join(naturais))
-        print()
-        print("Derivadas parciais de primeira ordem:")
+    if primeira_variavel is None:
+        raise RuntimeError(
+            "Nao foi possivel relacionar a variavel intermediaria "
+            "a uma variavel natural da funcao."
+        )
 
-        for variavel in naturais:
-            resultado = derivar(representacao, funcao, variavel)
-            total_primeira_ordem += 1
-            constantes = ", ".join(resultado["constantes"])
-            print(
-                f"  ∂{funcao}/∂{variavel} | constantes: {constantes} "
-                f"-> {resultado['resultado']}"
-            )
+    _, conjugada_esperada = regras[primeira_variavel]
 
-        pares = [
-            (naturais[0], naturais[1]),
-            (naturais[0], naturais[2]),
-            (naturais[1], naturais[2]),
-        ]
+    if conjugada_esperada != variavel_intermediaria:
+        raise ValueError(
+            f"A variavel intermediaria {variavel_intermediaria!r} nao e "
+            f"a conjugada produzida pela funcao {funcao!r} nesse eixo "
+            f"(esperada: {conjugada_esperada!r})."
+        )
 
-        print()
-        print("Derivadas sucessivas — três pares, nas duas ordens:")
+    if primeira_variavel == segunda_variavel_sem_sinal:
+        raise ValueError(
+            "As duas etapas da derivacao sucessiva devem usar eixos distintos."
+        )
 
-        for numero_do_par, (variavel_a, variavel_b) in enumerate(pares, start=1):
-            preparacoes = preparar_duas_ordens(
-                representacao, funcao, variavel_a, variavel_b
-            )
+    constantes = [
+        natural
+        for natural in naturais
+        if natural not in (primeira_variavel, segunda_variavel_sem_sinal)
+    ]
 
-            resultados = []
-            print(f"  Par {numero_do_par}: ({variavel_a}, {variavel_b})")
+    if len(constantes) != 1:
+        raise RuntimeError(
+            "Nao foi possivel identificar uma unica variavel constante."
+        )
 
-            for chave in ("ordem_a_entao_b", "ordem_b_entao_a"):
-                preparacao = preparacoes[chave]
-                diagnostico_ordem = diagnosticar_derivacao_sucessiva(preparacao)
-                indicacao = determinar_variavel_indicada_geometricamente(preparacao)
-                total_ordens_sucessivas += 1
-
-                primeira = preparacao["primeira_variavel"]
-                segunda = preparacao["segunda_variavel"]
-                intermediaria = preparacao["intermediaria_formatada"]
-                indicada = indicacao["variavel_indicada_geometricamente"]
-                resultados.append(indicada)
-
-                print(
-                    f"    ordem {primeira} -> {segunda}: "
-                    f"intermediária = {intermediaria}; "
-                    f"eixos = {diagnostico_ordem['eixo_intermediaria']} x "
-                    f"{diagnostico_ordem['eixo_segunda_variavel']} -> "
-                    f"remanescente {diagnostico_ordem['eixo_remanescente']}; "
-                    f"sinal geométrico = "
-                    f"{_formatar_sinal(diagnostico_ordem['sinal_geometrico_digraph'])}; "
-                    f"variável indicada = {indicada}"
-                )
-
-            if resultados[0] == resultados[1]:
-                print(f"    comparação geométrica: mesmo rótulo ({resultados[0]})")
-            else:
-                print(
-                    "    comparação geométrica: rótulos distintos "
-                    f"({resultados[0]} e {resultados[1]})"
-                )
-                print(
-                    "    observação: isso descreve a indicação geométrica; "
-                    "não é um teste da igualdade analítica de Schwarz."
-                )
-
-        print()
-
-    print("-" * 78)
-    print(f"RESUMO — {_nome_representacao(representacao)}")
-    print(f"Derivadas de primeira ordem executadas : {total_primeira_ordem}")
-    print(f"Ordens de derivação sucessiva executadas: {total_ordens_sucessivas}")
-    print()
+    return {
+        "representacao": representacao,
+        "funcao": funcao,
+        "primeira_variavel": primeira_variavel,
+        "segunda_variavel": segunda_variavel_sem_sinal,
+        "variavel_constante": constantes[0],
+        "sinal_intermediaria": sinal_intermediaria,
+        "variavel_intermediaria": variavel_intermediaria,
+        "intermediaria_formatada": (
+            variavel_intermediaria
+            if sinal_intermediaria == 1
+            else "-" + variavel_intermediaria
+        ),
+    }
 
 
-def executar_tudo_verbose():
-    """Executa E-Digraph, S-Digraph e a validação das 36 relações do S-Digraph."""
-    print()
-    print("IMPLEMENTAÇÃO COMPUTACIONAL DOS E-DIGRAPH E S-DIGRAPH")
-    print("Execução completa das duas representações")
-    print()
+def _resultado_primeira_derivada(
+    representacao,
+    funcao,
+    variavel,
+):
+    derivacao = derivar(
+        representacao,
+        funcao,
+        variavel,
+    )
 
-    executar_representacao_verbose("energia")
-    executar_representacao_verbose("entropia")
+    lado = identificar_lado(
+        representacao,
+        derivacao["variavel_resultado"],
+    )
 
-    print()
-    print("A seguir é executada uma validação adicional específica do S-Digraph:")
-    print("as 36 relações geométricas usadas como conjunto de referência.")
-    print()
-    executar_validacao_verbose()
+    return {
+        "variavel_indicada_geometricamente":
+            derivacao["variavel_resultado"],
+        "sinal_resultado":
+            derivacao["sinal_resultado"],
+        "lado_resultante":
+            lado["lado"],
+        "houve_inversao":
+            False,
+        "constantes":
+            derivacao["constantes"],
+        "resultado_formatado":
+            derivacao["resultado"],
+    }
+
+
+def _resultado_derivada_sucessiva(
+    preparacao,
+):
+    indicacao = determinar_variavel_indicada_geometricamente(
+        preparacao
+    )
+
+    variavel_resultado = indicacao[
+        "variavel_indicada_geometricamente"
+    ]
+
+    # Na regra geométrica original, o sinal da variável intermediária
+    # é usado para manter ou inverter a extremidade selecionada.
+    # Depois dessa escolha, a saída geométrica é o rótulo positivo
+    # localizado na extremidade final do eixo remanescente.
+    sinal_resultado = 1
+
+    return {
+        "variavel_indicada_geometricamente":
+            variavel_resultado,
+        "sinal_resultado":
+            sinal_resultado,
+        "lado_resultante":
+            indicacao["lado_resultante"],
+        "houve_inversao":
+            indicacao["houve_inversao"],
+        "constantes":
+            [preparacao["variavel_constante"]],
+        "resultado_formatado":
+            variavel_resultado,
+    }
+
+
+def calcular_derivada(
+    representacao,
+    funcao,
+    variavel,
+):
+    """
+    Executa uma derivada de primeira ordem ou uma derivação sucessiva.
+
+    A função recebe EXATAMENTE três parâmetros textuais.
+
+    Exemplos
+    --------
+    Primeira derivada:
+
+        calcular_derivada("energia", "U", "V")
+
+    Derivada sucessiva usando as duas variáveis naturais:
+
+        calcular_derivada("energia", "U", "V,S")
+
+    O mesmo usando seta:
+
+        calcular_derivada("energia", "U", "V -> S")
+
+    Variável intermediária explicitamente negativa:
+
+        calcular_derivada("energia", "U", "-P,S")
+
+    Retorno
+    -------
+    dict com exatamente os campos:
+
+        variavel_indicada_geometricamente
+        sinal_resultado
+        lado_resultante
+        houve_inversao
+        constantes
+        resultado_formatado
+    """
+    representacao = _exigir_string(
+        "representacao",
+        representacao,
+    )
+    funcao = _exigir_string(
+        "funcao",
+        funcao,
+    )
+    variavel = _exigir_string(
+        "variavel",
+        variavel,
+    )
+
+    if representacao not in ("energia", "entropia"):
+        raise ValueError(
+            'representacao deve ser exatamente "energia" ou "entropia".'
+        )
+
+    if funcao not in vertices[representacao]:
+        opcoes = ", ".join(vertices[representacao].keys())
+        raise ValueError(
+            f"Funcao {funcao!r} desconhecida para {representacao!r}. "
+            f"Opcoes: {opcoes}."
+        )
+
+    if funcao == "zero":
+        raise ValueError(
+            "O Potencial Nulo requer tratamento separado."
+        )
+
+    rota = _separar_rota(variavel)
+
+    # Primeira derivada.
+    if len(rota) == 1:
+        return _resultado_primeira_derivada(
+            representacao,
+            funcao,
+            rota[0],
+        )
+
+    primeira, segunda = rota
+    naturais, _ = montar_regras(
+        representacao,
+        funcao,
+    )
+
+    # Forma padrão: as duas entradas são as variáveis naturais que
+    # determinam a ordem das duas derivações.
+    if (
+        primeira in naturais
+        and segunda in naturais
+        and not primeira.startswith(("+", "-"))
+        and not segunda.startswith(("+", "-"))
+    ):
+        preparacao = preparar_derivacao_sucessiva(
+            representacao,
+            funcao,
+            primeira,
+            segunda,
+        )
+
+    # Forma explícita: a primeira entrada da rota já é a variável
+    # intermediária, podendo carregar sinal, por exemplo "-P,S".
+    else:
+        preparacao = _preparar_intermediaria_explicita(
+            representacao,
+            funcao,
+            primeira,
+            segunda,
+        )
+
+    return _resultado_derivada_sucessiva(
+        preparacao
+    )
+
+
+def main():
+    """
+    Interface de terminal equivalente à função pública.
+
+    Uso:
+        python edigraph_sdigraph.py energia U V
+        python edigraph_sdigraph.py energia U "V,S"
+        python edigraph_sdigraph.py energia U "-P,S"
+    """
+    import pprint
+    import sys
+
+    if len(sys.argv) != 4:
+        print(
+            "Uso:\n"
+            "  python edigraph_sdigraph.py "
+            '<representacao> <funcao> "<variavel ou rota>"\n\n'
+            "Exemplos:\n"
+            "  python edigraph_sdigraph.py energia U V\n"
+            '  python edigraph_sdigraph.py energia U "V,S"\n'
+            '  python edigraph_sdigraph.py energia U "-P,S"'
+        )
+        raise SystemExit(2)
+
+    resultado = calcular_derivada(
+        sys.argv[1],
+        sys.argv[2],
+        sys.argv[3],
+    )
+
+    pprint.pprint(
+        resultado,
+        sort_dicts=False,
+    )
 
 
 if __name__ == "__main__":
-    executar_tudo_verbose()
+    main()

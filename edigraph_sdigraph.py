@@ -2,6 +2,9 @@
 """
 Implementação computacional dos E-Digraph e S-Digraph.
 
+Autor: Jornandes Jesús Correia
+ORCID: 0000-0002-0035-2300
+
 Interface pública
 -----------------
 A função ``calcular_derivada`` recebe exatamente três strings:
@@ -214,7 +217,7 @@ def localizar_extremidade(representacao, variavel):
             if variavel == variavel_do_eixo:
                 return {'eixo': numero_do_eixo, 'extremidade_binaria': valor_binario}
     raise ValueError('A variavel nao pertence a nenhum eixo coordenado.')
-orientacoes = {'energia': [{'cruz': 0, 'ponto': 1}, {'cruz': 0, 'ponto': 1}, {'cruz': 1, 'ponto': 0}], 'entropia': [{'cruz': 1, 'ponto': 0}, {'cruz': 1, 'ponto': 0}, {'cruz': 0, 'ponto': 1}]}
+orientacoes = {'energia': [{'cruz': 1, 'ponto': 0}, {'cruz': 0, 'ponto': 1}, {'cruz': 1, 'ponto': 0}], 'entropia': [{'cruz': 1, 'ponto': 0}, {'cruz': 1, 'ponto': 0}, {'cruz': 0, 'ponto': 1}]}
 
 def obter_vetor_seta_coordenada(representacao, numero_do_eixo):
     if representacao not in orientacoes:
@@ -525,13 +528,26 @@ def _preparar_intermediaria_explicita(
             "a uma variavel natural da funcao."
         )
 
-    _, conjugada_esperada = regras[primeira_variavel]
+    sinal_esperado_textual, conjugada_esperada = regras[primeira_variavel]
+    sinal_esperado = 1 if sinal_esperado_textual == "+" else -1
 
     if conjugada_esperada != variavel_intermediaria:
         raise ValueError(
             f"A variavel intermediaria {variavel_intermediaria!r} nao e "
             f"a conjugada produzida pela funcao {funcao!r} nesse eixo "
             f"(esperada: {conjugada_esperada!r})."
+        )
+
+    if sinal_intermediaria != sinal_esperado:
+        intermediaria_esperada = (
+            conjugada_esperada
+            if sinal_esperado == 1
+            else "-" + conjugada_esperada
+        )
+        raise ValueError(
+            f"O sinal da variavel intermediaria esta incorreto para "
+            f"a funcao {funcao!r} nesse eixo "
+            f"(esperada: {intermediaria_esperada!r})."
         )
 
     if primeira_variavel == segunda_variavel_sem_sinal:

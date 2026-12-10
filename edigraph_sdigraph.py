@@ -45,6 +45,7 @@ Por isso, no resultado de uma derivada sucessiva, ``sinal_resultado`` é
 já foi incorporado por meio da inversão entre os lados "ponto" e "cruz".
 Isso não deve ser interpretado como o sinal analítico da derivada cruzada.
 """
+__version__ = "1.0.0"
 
 vertices = {'energia': {'U': (0, 0, 0), 'F': (1, 0, 0), 'H': (0, 1, 0), 'I': (0, 0, 1), 'G': (1, 1, 0), 'Omega': (1, 0, 1), 'Gamma': (0, 1, 1), 'zero': (1, 1, 1)}, 'entropia': {'S': (0, 0, 0), 'psi': (1, 0, 0), 'varphi': (0, 1, 0), 'phi': (0, 0, 1), 'psi_linha': (1, 1, 0), 'F_script': (1, 0, 1), 'H_script': (0, 1, 1), 'zero': (1, 1, 1)}}
 eixos = {'energia': [{0: ('S', '+', 'T'), 1: ('T', '-', 'S')}, {0: ('V', '-', 'P'), 1: ('P', '+', 'V')}, {0: ('N', '+', 'mu'), 1: ('mu', '-', 'N')}], 'entropia': [{0: ('U', '+', '1/T'), 1: ('1/T', '-', 'U')}, {0: ('V', '+', 'P/T'), 1: ('P/T', '-', 'V')}, {0: ('N', '-', 'mu/T'), 1: ('mu/T', '+', 'N')}]}

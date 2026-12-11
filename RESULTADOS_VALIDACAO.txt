@@ -1,0 +1,81 @@
+qui 10 dez 2026 21:30:29 -03
+Python 3.12.3
+LICENSE: SUCESSO
+README.md: SUCESSO
+requirements.txt: SUCESSO
+edigraph_sdigraph.py: SUCESSO
+validar_gas_ideal.py: SUCESSO
+validar_gas_ideal_todos_vertices.py: SUCESSO
+[{'representacao': 'energia',
+  'pares': 21,
+  'mesma_extremidade': 10,
+  'extremidades_distintas': 11,
+  'falhas_da_previsao': [],
+  'verificacao_global': True},
+ {'representacao': 'entropia',
+  'pares': 21,
+  'mesma_extremidade': 10,
+  'extremidades_distintas': 11,
+  'falhas_da_previsao': [],
+  'verificacao_global': True}]
+
+=== energia: U ===
+d(U)/d(S): T -> OK
+d(U)/d(V): -P -> OK
+d(U)/d(N): mu -> OK
+Maxwell (S,V): OK
+Maxwell (S,N): OK
+Maxwell (V,N): OK
+Primeira ordem: 3/3; pares de Maxwell: 3/3
+
+=== entropia: S ===
+d(S)/d(U): 1/T -> OK
+d(S)/d(V): P/T -> OK
+d(S)/d(N): -mu/T -> OK
+Maxwell (U,V): OK
+Maxwell (U,N): OK
+Maxwell (V,N): OK
+Primeira ordem: 3/3; pares de Maxwell: 3/3
+
+Falhas: []
+Nota: verifica as leituras de primeira ordem e as relações analíticas reconstruídas delas; não valida um significado termodinâmico para as extremidades geométricas.
+Python 3.12.3; SymPy 1.12; Digraph 1.0.1
+Verificacao simbolica do gas ideal monoatomico; somente onde det(J) != 0.
+Potenciais nulos: identidades de Euler confirmadas; excluidos das derivacoes.
+
+=== energia ===
+U            | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = 3*N**2*k_B*exp(q)/2
+F            | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = 2*A*N*exp(q)*exp(t)/(3*k_B)
+H            | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -5*A*N*k_B*exp(-q)*exp(t)/3
+I            | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = A*N*k_B*(4*q**2 + 12*q*t - 8*q + 9*t**2 - 12*t + 10)*exp(q)*exp(t)/6
+G            | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -4*A**2*exp(-q)*exp(2*t)/(9*k_B)
+Omega        | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = 4*A**2*exp(q)*exp(2*t)/(9*k_B)
+Gamma        | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -A**2*k_B*(2*q + 3*t)**2*exp(-q)*exp(2*t)/9
+TOTAL energia: primeira ordem 21/21; pares de Maxwell 21/21
+
+=== entropia ===
+S            | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = A*N**2*exp(q)*exp(t)
+psi          | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -3*N*k_B*exp(q)*exp(-t)/(2*A)
+varphi       | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -A*N*k_B*exp(-q)*exp(t)
+phi          | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = 5*A*N*k_B*exp(q)*exp(t)/2
+psi_linha    | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = 3*k_B**2*exp(-q)*exp(-t)/(2*A)
+F_script     | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -3*k_B**2*exp(q)*exp(-t)/(2*A)
+H_script     | primeira ordem: 3/3 | pares de Maxwell: 3/3
+  det(J) = -3*A*k_B**2*exp(-q)*exp(t)/2
+TOTAL entropia: primeira ordem 21/21; pares de Maxwell 21/21
+
+Falhas: []
+Nota: testa as leituras de primeira ordem e as relacoes analiticas reconstruidas delas; nao testa um significado termodinamico para as extremidades geometricas.

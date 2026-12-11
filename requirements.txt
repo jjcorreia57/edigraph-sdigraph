@@ -1,0 +1,2 @@
+# Dependencia apenas dos programas de validacao simbolica.
+sympy==1.12

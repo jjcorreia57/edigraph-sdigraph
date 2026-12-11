@@ -45,7 +45,7 @@ Por isso, no resultado de uma derivada sucessiva, ``sinal_resultado`` é
 já foi incorporado por meio da inversão entre os lados "ponto" e "cruz".
 Isso não deve ser interpretado como o sinal analítico da derivada cruzada.
 """
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 vertices = {'energia': {'U': (0, 0, 0), 'F': (1, 0, 0), 'H': (0, 1, 0), 'I': (0, 0, 1), 'G': (1, 1, 0), 'Omega': (1, 0, 1), 'Gamma': (0, 1, 1), 'zero': (1, 1, 1)}, 'entropia': {'S': (0, 0, 0), 'psi': (1, 0, 0), 'varphi': (0, 1, 0), 'phi': (0, 0, 1), 'psi_linha': (1, 1, 0), 'F_script': (1, 0, 1), 'H_script': (0, 1, 1), 'zero': (1, 1, 1)}}
 eixos = {'energia': [{0: ('S', '+', 'T'), 1: ('T', '-', 'S')}, {0: ('V', '-', 'P'), 1: ('P', '+', 'V')}, {0: ('N', '+', 'mu'), 1: ('mu', '-', 'N')}], 'entropia': [{0: ('U', '+', '1/T'), 1: ('1/T', '-', 'U')}, {0: ('V', '+', 'P/T'), 1: ('P/T', '-', 'V')}, {0: ('N', '-', 'mu/T'), 1: ('mu/T', '+', 'N')}]}
@@ -330,12 +330,66 @@ def diagnosticar_representacao(representacao):
     return {'representacao': representacao, 'numero_de_funcoes': len(funcoes), 'funcoes': funcoes, 'funcoes_excluidas': ['zero'], 'numero_total_de_pares': numero_total_de_pares, 'numero_total_de_sequencias': numero_total_de_sequencias, 'diagnosticos': diagnosticos_das_funcoes}
 
 def comparar_variaveis_duas_ordens(representacao, funcao, variavel_a, variavel_b):
+    """Compara as duas ordens de derivação em variáveis naturais distintas.
+
+    R_ba = -s_a*s_b*R_ab, onde R é a orientação geométrica final e
+    s_a, s_b são os sinais algébricos das respectivas intermediárias.
+    Esta relação não representa o valor ou o sinal analítico das derivadas.
+    """
     preparacoes = preparar_duas_ordens(representacao, funcao, variavel_a, variavel_b)
-    resultado_a_entao_b = determinar_variavel_indicada_geometricamente(preparacoes['ordem_a_entao_b'])
-    resultado_b_entao_a = determinar_variavel_indicada_geometricamente(preparacoes['ordem_b_entao_a'])
-    variavel_indicada_a_entao_b = resultado_a_entao_b['variavel_indicada_geometricamente']
-    variavel_indicada_b_entao_a = resultado_b_entao_a['variavel_indicada_geometricamente']
-    return {'representacao': representacao, 'funcao': funcao, 'variavel_a': variavel_a, 'variavel_b': variavel_b, 'ordem_a_entao_b': {'primeira_variavel': variavel_a, 'segunda_variavel': variavel_b, 'variavel_indicada': variavel_indicada_a_entao_b}, 'ordem_b_entao_a': {'primeira_variavel': variavel_b, 'segunda_variavel': variavel_a, 'variavel_indicada': variavel_indicada_b_entao_a}, 'coincidencia_geometrica': variavel_indicada_a_entao_b == variavel_indicada_b_entao_a}
+    pa = preparacoes['ordem_a_entao_b']
+    pb = preparacoes['ordem_b_entao_a']
+    ra = determinar_variavel_indicada_geometricamente(pa)
+    rb = determinar_variavel_indicada_geometricamente(pb)
+    sa, sb = pa['sinal_intermediaria'], pb['sinal_intermediaria']
+    fator = -sa * sb
+    va = ra['variavel_indicada_geometricamente']
+    vb = rb['variavel_indicada_geometricamente']
+    vetor_a = obter_vetor_posicional_da_variavel(representacao, va)['vetor_posicional']
+    vetor_b = obter_vetor_posicional_da_variavel(representacao, vb)['vetor_posicional']
+    vetor_b_previsto = tuple(fator * c for c in vetor_a)
+    eixo_comum = ra['eixo_remanescente'] == rb['eixo_remanescente']
+    return {
+        'representacao': representacao,
+        'funcao': funcao,
+        'variavel_a': variavel_a,
+        'variavel_b': variavel_b,
+        'ordem_a_entao_b': {
+            'primeira_variavel': variavel_a, 'segunda_variavel': variavel_b,
+            'variavel_intermediaria': pa['intermediaria_formatada'],
+            'sinal_intermediaria': sa, 'houve_inversao': ra['houve_inversao'],
+            'variavel_indicada': va, 'lado_resultante': ra['lado_resultante'],
+            'vetor_resultante_final': vetor_a,
+        },
+        'ordem_b_entao_a': {
+            'primeira_variavel': variavel_b, 'segunda_variavel': variavel_a,
+            'variavel_intermediaria': pb['intermediaria_formatada'],
+            'sinal_intermediaria': sb, 'houve_inversao': rb['houve_inversao'],
+            'variavel_indicada': vb, 'lado_resultante': rb['lado_resultante'],
+            'vetor_resultante_final': vetor_b,
+        },
+        'fator_geometrico': fator,
+        'extremidades_previstas': 'iguais' if fator == 1 else 'opostas',
+        'coincidencia_geometrica': va == vb,
+        'vetor_ordem_inversa_previsto': vetor_b_previsto,
+        'concordancia_com_previsao': eixo_comum and vetor_b == vetor_b_previsto,
+    }
+
+
+def verificar_ordens(representacao):
+    """Verifica a relação de orientação em todos os pares naturais não nulos."""
+    if representacao not in vertices:
+        raise ValueError('Representacao desconhecida.')
+    from itertools import combinations
+    casos = [comparar_variaveis_duas_ordens(representacao, f, a, b)
+             for f in vertices[representacao] if f != 'zero'
+             for a, b in combinations(montar_regras(representacao, f)[0], 2)]
+    iguais = sum(c['coincidencia_geometrica'] for c in casos)
+    falhas = [c for c in casos if not c['concordancia_com_previsao']]
+    return {'representacao': representacao, 'pares': len(casos),
+            'mesma_extremidade': iguais, 'extremidades_distintas': len(casos) - iguais,
+            'falhas_da_previsao': falhas, 'verificacao_global': not falhas}
+
 
 def comparar_pares_da_funcao(representacao, funcao):
     naturais, _ = montar_regras(representacao, funcao)
@@ -775,9 +829,19 @@ def main():
     import pprint
     import sys
 
+    if len(sys.argv) == 6 and sys.argv[1] == '--comparar':
+        pprint.pprint(comparar_variaveis_duas_ordens(*sys.argv[2:]), sort_dicts=False)
+        return
+    if len(sys.argv) == 2 and sys.argv[1] == '--verificar':
+        resultados = [verificar_ordens(r) for r in vertices]
+        pprint.pprint(resultados, sort_dicts=False)
+        raise SystemExit(0 if all(r['verificacao_global'] for r in resultados) else 1)
+
     if len(sys.argv) != 4:
         print(
             "Uso:\n"
+            "  python edigraph_sdigraph.py --verificar\n"
+            "  python edigraph_sdigraph.py --comparar entropia S U V\n"
             "  python edigraph_sdigraph.py "
             '<representacao> <funcao> "<variavel ou rota>"\n\n'
             "Exemplos:\n"

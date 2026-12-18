@@ -45,7 +45,7 @@ Por isso, no resultado de uma derivada sucessiva, ``sinal_resultado`` é
 já foi incorporado por meio da inversão entre os lados "ponto" e "cruz".
 Isso não deve ser interpretado como o sinal analítico da derivada cruzada.
 """
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 vertices = {'energia': {'U': (0, 0, 0), 'F': (1, 0, 0), 'H': (0, 1, 0), 'I': (0, 0, 1), 'G': (1, 1, 0), 'Omega': (1, 0, 1), 'Gamma': (0, 1, 1), 'zero': (1, 1, 1)}, 'entropia': {'S': (0, 0, 0), 'psi': (1, 0, 0), 'varphi': (0, 1, 0), 'phi': (0, 0, 1), 'psi_linha': (1, 1, 0), 'F_script': (1, 0, 1), 'H_script': (0, 1, 1), 'zero': (1, 1, 1)}}
 eixos = {'energia': [{0: ('S', '+', 'T'), 1: ('T', '-', 'S')}, {0: ('V', '-', 'P'), 1: ('P', '+', 'V')}, {0: ('N', '+', 'mu'), 1: ('mu', '-', 'N')}], 'entropia': [{0: ('U', '+', '1/T'), 1: ('1/T', '-', 'U')}, {0: ('V', '+', 'P/T'), 1: ('P/T', '-', 'V')}, {0: ('N', '-', 'mu/T'), 1: ('mu/T', '+', 'N')}]}
@@ -407,7 +407,7 @@ def comparar_pares_da_funcao(representacao, funcao):
             numero_de_coincidencias += 1
     numero_de_divergencias = len(pares) - numero_de_coincidencias
     return {'representacao': representacao, 'funcao': funcao, 'variaveis_naturais': naturais, 'numero_de_pares': len(pares), 'numero_de_coincidencias': numero_de_coincidencias, 'numero_de_divergencias': numero_de_divergencias, 'coincidencia_global': numero_de_divergencias == 0, 'comparacoes': comparacoes}
-relacoes_sdigraph = {'positivas': [{'resultado': 'N', 'operacoes': [('1/T', 'P/T'), ('V', '1/T'), ('U', 'V'), ('P/T', 'U')]}, {'resultado': 'mu/T', 'operacoes': [('P/T', '1/T'), ('U', 'P/T'), ('V', 'U'), ('1/T', 'V')]}, {'resultado': '1/T', 'operacoes': [('P/T', 'N'), ('mu/T', 'P/T'), ('V', 'mu/T'), ('N', 'V')]}, {'resultado': 'U', 'operacoes': [('N', 'P/T'), ('V', 'N'), ('mu/T', 'V'), ('P/T', 'mu/T')]}, {'resultado': 'V', 'operacoes': [('N', 'U'), ('1/T', 'N'), ('mu/T', '1/T'), ('U', 'mu/T')]}, {'resultado': 'P/T', 'operacoes': [('U', 'N'), ('mu/T', 'U'), ('1/T', 'mu/T'), ('N', '1/T')]}], 'negativas': [{'resultado': 'mu/T', 'operacoes': [('1/T', '-P/T'), ('P/T', '-U')]}, {'resultado': 'N', 'operacoes': [('U', '-P/T'), ('V', '-U')]}, {'resultado': 'U', 'operacoes': [('P/T', '-N'), ('mu/T', '-P/T')]}, {'resultado': '1/T', 'operacoes': [('V', '-N'), ('N', '-P/T')]}, {'resultado': 'P/T', 'operacoes': [('N', '-U'), ('1/T', '-N')]}, {'resultado': 'V', 'operacoes': [('mu/T', '-U'), ('U', '-N')]}]}
+relacoes_sdigraph = {'positivas': [{'resultado': 'N', 'operacoes': [('1/T', 'P/T'), ('V', '1/T'), ('U', 'V'), ('P/T', 'U')]}, {'resultado': 'mu/T', 'operacoes': [('P/T', '1/T'), ('U', 'P/T'), ('V', 'U'), ('1/T', 'V')]}, {'resultado': '1/T', 'operacoes': [('P/T', 'N'), ('mu/T', 'P/T'), ('V', 'mu/T'), ('N', 'V')]}, {'resultado': 'U', 'operacoes': [('N', 'P/T'), ('V', 'N'), ('mu/T', 'V'), ('P/T', 'mu/T')]}, {'resultado': 'V', 'operacoes': [('N', 'U'), ('1/T', 'N'), ('mu/T', '1/T'), ('U', 'mu/T')]}, {'resultado': 'P/T', 'operacoes': [('U', 'N'), ('mu/T', 'U'), ('1/T', 'mu/T'), ('N', '1/T')]}], 'negativas': [{'resultado': 'mu/T', 'operacoes': [('U', '-V'), ('P/T', '-U')]}, {'resultado': 'N', 'operacoes': [('1/T', '-V'), ('V', '-U')]}, {'resultado': 'U', 'operacoes': [('V', '-mu/T'), ('N', '-V')]}, {'resultado': '1/T', 'operacoes': [('mu/T', '-V'), ('P/T', '-mu/T')]}, {'resultado': 'P/T', 'operacoes': [('N', '-U'), ('U', '-mu/T')]}, {'resultado': 'V', 'operacoes': [('mu/T', '-U'), ('1/T', '-mu/T')]}]}
 
 def contar_relacoes(bloco):
     return sum((len(cadeia['operacoes']) for cadeia in bloco))

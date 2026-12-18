@@ -1,11 +1,9 @@
-qui 10 dez 2026 21:30:29 -03
+qui 17 dez 2026 19:01:51 -03
 Python 3.12.3
-LICENSE: SUCESSO
-README.md: SUCESSO
-requirements.txt: SUCESSO
-edigraph_sdigraph.py: SUCESSO
-validar_gas_ideal.py: SUCESSO
-validar_gas_ideal_todos_vertices.py: SUCESSO
+f98fb14e1ce809bdbe5ccc06761d915ad1be6e9359fb9df1765242576e0bfb41  edigraph_sdigraph.py
+44a3b52082a61279d8a41a0702ecfde041a33b7a4e6bb6bf2b9a23abc71314b4  validar_blocos_sdigraph.py
+2585650ba5f489da2387553a5cf6475da2f29d9c022b3ecfc3f98e42aebc028f  validar_gas_ideal.py
+2ba866334a19e9b4004ebde3b893b170efa1135d06251e28a12aa62b74d78da6  validar_gas_ideal_todos_vertices.py
 [{'representacao': 'energia',
   'pares': 21,
   'mesma_extremidade': 10,
@@ -39,7 +37,7 @@ Primeira ordem: 3/3; pares de Maxwell: 3/3
 
 Falhas: []
 Nota: verifica as leituras de primeira ordem e as relações analíticas reconstruídas delas; não valida um significado termodinâmico para as extremidades geométricas.
-Python 3.12.3; SymPy 1.12; Digraph 1.0.1
+Python 3.12.3; SymPy 1.12; Digraph 1.0.2
 Verificacao simbolica do gas ideal monoatomico; somente onde det(J) != 0.
 Potenciais nulos: identidades de Euler confirmadas; excluidos das derivacoes.
 
@@ -79,3 +77,19 @@ TOTAL entropia: primeira ordem 21/21; pares de Maxwell 21/21
 
 Falhas: []
 Nota: testa as leituras de primeira ordem e as relacoes analiticas reconstruidas delas; nao testa um significado termodinamico para as extremidades geometricas.
+Digraph: 1.0.2
+{'numero_total_de_relacoes': 36,
+ 'numero_de_coincidencias': 36,
+ 'numero_de_divergencias': 0,
+ 'validacao_global': True,
+ 'divergencias': []}
+
+Bloco I: 24
+Bloco II: 12
+Formas operacionais efetivas: 24
+Sequencias ordenadas verificadas: 42
+VERIFICACAO CONCLUIDA: SUCESSO
+Nota: verificacao de consistencia interna,
+nao uma validacao termodinamica independente.
+
+TODOS OS TESTES CONCLUIDOS COM SUCESSO
